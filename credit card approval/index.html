@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreditAI — Credit Card Approval Prediction</title>
+  <meta name="description" content="AI-powered credit card approval prediction system using machine learning." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #060B14; --bg-secondary: #0D1117;
+      --bg-glass: rgba(255,255,255,0.04); --border-glass: rgba(255,255,255,0.08);
+      --purple: #6C63FF; --purple-light: #8B84FF;
+      --teal: #43D9AD; --pink: #FF6584; --amber: #FFB347;
+      --text-primary: #E6EDF3; --text-secondary: #8B949E; --text-muted: #484F58;
+      --radius-sm: 8px; --radius-md: 14px; --radius-lg: 20px; --radius-xl: 28px;
+      --shadow-card: 0 8px 32px rgba(0,0,0,0.45);
+      --transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+      --font-sans: 'Inter','Space Grotesk',system-ui,sans-serif;
+      --font-display: 'Space Grotesk','Inter',system-ui,sans-serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth;font-size:16px}
+    body{font-family:var(--font-sans);background:var(--bg-primary);color:var(--text-primary);line-height:1.6;min-height:100vh;overflow-x:hidden}
+    a{color:var(--purple-light);text-decoration:none}
+    button{cursor:pointer;font-family:inherit;border:none;outline:none}
+    input,select{font-family:inherit}
+    img{max-width:100%}
+    .hidden{display:none!important}
+    .glass{background:var(--bg-glass);border:1px solid var(--border-glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    .gradient-text{background:linear-gradient(135deg,var(--purple-light),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+    /* ── BG Orbs ── */
+    .bg-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+    .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.18;animation:orbFloat 12s ease-in-out infinite}
+    .orb-1{width:600px;height:600px;background:radial-gradient(circle,#6C63FF,transparent 70%);top:-200px;left:-150px}
+    .orb-2{width:500px;height:500px;background:radial-gradient(circle,#43D9AD,transparent 70%);bottom:-100px;right:-100px;animation-delay:-4s}
+    .orb-3{width:350px;height:350px;background:radial-gradient(circle,#FF6584,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);animation-delay:-8s;opacity:.08}
+    @keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-40px) scale(1.05)}66%{transform:translate(-20px,20px) scale(.95)}}
+
+    /* ── Navbar ── */
+    .navbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:24px;padding:14px 40px;background:rgba(6,11,20,.8);backdrop-filter:blur(20px);border-bottom:1px solid var(--border-glass)}
+    .nav-brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-size:1.2rem;font-weight:700;color:var(--text-primary);flex-shrink:0}
+    .nav-links{display:flex;align-items:center;gap:4px;margin-left:24px}
+    .nav-link{padding:6px 14px;border-radius:var(--radius-sm);color:var(--text-secondary);font-size:.9rem;font-weight:500;transition:var(--transition)}
+    .nav-link:hover{color:var(--text-primary);background:var(--bg-glass)}
+    .nav-badge{margin-left:auto;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--bg-glass);border:1px solid var(--border-glass);font-size:.8rem;color:var(--text-secondary)}
+    .badge-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal);animation:pulse 2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+    /* ── Hero ── */
+    .hero{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:60px;max-width:1200px;margin:0 auto;padding:80px 40px 60px}
+    .hero-tag{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;background:rgba(108,99,255,.12);border:1px solid rgba(108,99,255,.3);font-size:.82rem;color:var(--purple-light);font-weight:500;margin-bottom:22px}
+    .tag-dot{width:6px;height:6px;border-radius:50%;background:var(--purple);animation:pulse 2s infinite}
+    .hero-title{font-family:var(--font-display);font-size:clamp(2.2rem,4vw,3.2rem);font-weight:800;line-height:1.15;color:var(--text-primary);margin-bottom:18px;letter-spacing:-.02em}
+    .hero-subtitle{font-size:1.05rem;color:var(--text-secondary);line-height:1.75;max-width:500px;margin-bottom:30px}
+    .hero-stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:36px}
+    .stat-pill{padding:8px 18px;border-radius:999px;background:var(--bg-glass);border:1px solid var(--border-glass);font-size:.875rem;color:var(--text-secondary)}
+    .stat-pill strong{color:var(--text-primary);font-weight:700}
+    .cta-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 28px;border-radius:var(--radius-md);background:linear-gradient(135deg,var(--purple),#8B84FF);color:white;font-weight:600;font-size:1rem;box-shadow:0 4px 20px rgba(108,99,255,.4);transition:var(--transition)}
+    .cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(108,99,255,.55)}
+
+    /* ── Credit Card ── */
+    .hero-visual{position:relative;display:flex;justify-content:center;align-items:center}
+    .credit-card-mock{width:360px;height:220px;border-radius:20px;background:linear-gradient(135deg,#1a1033 0%,#0f1e3a 50%,#0d2442 100%);border:1px solid rgba(108,99,255,.3);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(108,99,255,.15);padding:28px;position:relative;overflow:hidden;animation:cardFloat 6s ease-in-out infinite}
+    @keyframes cardFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(-1deg)}}
+    .card-chip{width:42px;height:32px;border-radius:6px;background:linear-gradient(135deg,#d4af37,#f5d060,#d4af37);margin-bottom:24px;box-shadow:inset 0 1px 2px rgba(255,255,255,.3)}
+    .card-chip::before{content:'';display:block;width:100%;height:1px;background:rgba(0,0,0,.2);margin-top:10px}
+    .card-wave{position:absolute;right:24px;top:24px;width:44px;height:44px;border-radius:50%;border:2px solid rgba(108,99,255,.5)}
+    .card-wave::before{content:'';position:absolute;inset:6px;border-radius:50%;border:2px solid rgba(108,99,255,.4)}
+    .card-number{font-size:1.2rem;letter-spacing:.18em;color:rgba(255,255,255,.85);margin-bottom:18px;font-family:'Courier New',monospace}
+    .card-info{display:flex;justify-content:space-between;color:rgba(255,255,255,.55);font-size:.82rem}
+    .card-label{position:absolute;bottom:20px;right:24px;font-size:.65rem;letter-spacing:.15em;color:rgba(255,255,255,.3);font-weight:600}
+    .floating-badge{position:absolute;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;font-size:.8rem;font-weight:600;backdrop-filter:blur(12px);animation:badgeFloat 4s ease-in-out infinite}
+    .badge-approved{top:20px;right:-20px;background:rgba(67,217,173,.15);border:1px solid rgba(67,217,173,.4);color:var(--teal)}
+    .badge-ai{bottom:30px;left:-30px;background:rgba(108,99,255,.15);border:1px solid rgba(108,99,255,.4);color:var(--purple-light);animation-delay:-2s}
+    @keyframes badgeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+    /* ── Section ── */
+    .section{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:60px 40px}
+    .section-header{text-align:center;margin-bottom:48px}
+    .section-header h2{font-family:var(--font-display);font-size:2rem;font-weight:700;color:var(--text-primary);margin-bottom:10px;letter-spacing:-.02em}
+    .section-header p{color:var(--text-secondary);font-size:1.02rem}
+
+    /* ── Step Indicator ── */
+    .step-indicator{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:36px}
+    .step-item{display:flex;flex-direction:column;align-items:center;gap:8px;flex-shrink:0}
+    .step-circle{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;font-weight:700;border:2px solid var(--border-glass);color:var(--text-muted);background:var(--bg-secondary);transition:var(--transition)}
+    .step-item.active .step-circle{border-color:var(--purple);background:rgba(108,99,255,.15);color:var(--purple-light);box-shadow:0 0 20px rgba(108,99,255,.3)}
+    .step-item.done .step-circle{border-color:var(--teal);background:rgba(67,217,173,.15);color:var(--teal)}
+    .step-item span{font-size:.78rem;color:var(--text-muted);white-space:nowrap;transition:var(--transition)}
+    .step-item.active span{color:var(--purple-light)}
+    .step-item.done span{color:var(--teal)}
+    .step-line{flex:1;height:2px;max-width:80px;min-width:40px;background:var(--border-glass);margin:0 8px;margin-bottom:24px}
+
+    /* ── Form ── */
+    .form-card{border-radius:var(--radius-xl);padding:40px;box-shadow:var(--shadow-card)}
+    .form-step{display:none}
+    .form-step.active{display:block;animation:fadeSlide .35s ease}
+    @keyframes fadeSlide{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+    .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px;margin-bottom:36px}
+    .form-group{display:flex;flex-direction:column;gap:8px}
+    .form-group label{font-size:.85rem;font-weight:600;color:var(--text-secondary);letter-spacing:.02em}
+    .form-group input,.form-group select{padding:12px 16px;background:rgba(255,255,255,.04);border:1.5px solid var(--border-glass);border-radius:var(--radius-sm);color:var(--text-primary);font-size:.95rem;transition:var(--transition);-webkit-appearance:none}
+    .form-group input:focus,.form-group select:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(108,99,255,.15);outline:none;background:rgba(108,99,255,.05)}
+    .form-group input::placeholder{color:var(--text-muted)}
+    .form-group select option{background:#1a1f2e}
+    .credit-score-bar{height:4px;border-radius:2px;background:var(--border-glass);margin-top:4px;overflow:hidden}
+    .score-fill{height:100%;width:0%;border-radius:2px;background:linear-gradient(90deg,var(--pink),var(--amber),var(--teal));transition:width .4s ease}
+    .step-nav{display:flex;justify-content:space-between;align-items:center;padding-top:8px}
+    .btn-next,.btn-prev,.btn-submit{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:var(--radius-md);font-size:.95rem;font-weight:600;transition:var(--transition)}
+    .btn-next{background:linear-gradient(135deg,var(--purple),#8B84FF);color:white;box-shadow:0 4px 16px rgba(108,99,255,.35)}
+    .btn-next:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(108,99,255,.5)}
+    .btn-prev{background:var(--bg-glass);color:var(--text-secondary);border:1px solid var(--border-glass)}
+    .btn-prev:hover{background:rgba(255,255,255,.08);color:var(--text-primary)}
+    .btn-submit{background:linear-gradient(135deg,var(--teal),#35c492);color:#060B14;font-weight:700;box-shadow:0 4px 16px rgba(67,217,173,.35)}
+    .btn-submit:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(67,217,173,.5)}
+    .btn-submit:disabled{opacity:.6;transform:none;cursor:not-allowed}
+    .review-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:36px}
+    .review-item{padding:14px 16px;border-radius:var(--radius-md);background:rgba(255,255,255,.03);border:1px solid var(--border-glass)}
+    .review-item .r-label{font-size:.76rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+    .review-item .r-value{font-size:.95rem;color:var(--text-primary);font-weight:500}
+
+    /* ── Spinner ── */
+    .spinner{display:inline-block;width:18px;height:18px;border:2.5px solid rgba(0,0,0,.2);border-top-color:#060B14;border-radius:50%;animation:spin .7s linear infinite}
+    .spinner.lg{width:32px;height:32px;border-color:var(--border-glass);border-top-color:var(--purple)}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ── Server notice banner ── */
+    .server-notice{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 40px}
+    .notice-banner{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:var(--radius-md);background:rgba(255,179,71,.08);border:1px solid rgba(255,179,71,.3);margin-bottom:8px}
+    .notice-banner svg{flex-shrink:0}
+    .notice-banner p{font-size:.875rem;color:var(--text-secondary)}
+    .notice-banner strong{color:var(--amber)}
+    .notice-banner code{background:rgba(255,255,255,.06);padding:2px 8px;border-radius:4px;font-size:.8rem;color:var(--purple-light)}
+
+    /* ── Modal ── */
+    .modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(6,11,20,.85);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;animation:modalIn .3s ease}
+    @keyframes modalIn{from{opacity:0}to{opacity:1}}
+    .modal-card{border-radius:var(--radius-xl);padding:48px 40px;max-width:480px;width:100%;text-align:center;position:relative;box-shadow:0 24px 80px rgba(0,0,0,.7);animation:cardIn .4s cubic-bezier(.34,1.56,.64,1)}
+    @keyframes cardIn{from{transform:scale(.85) translateY(20px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+    .modal-close{position:absolute;top:16px;right:18px;background:none;color:var(--text-muted);font-size:1.1rem;padding:4px 8px;border-radius:var(--radius-sm);transition:var(--transition)}
+    .modal-close:hover{color:var(--text-primary);background:var(--bg-glass)}
+    .modal-icon{font-size:3rem;margin-bottom:16px;animation:iconPop .5s cubic-bezier(.34,1.56,.64,1) .2s both}
+    @keyframes iconPop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+    .modal-title{font-family:var(--font-display);font-size:1.8rem;font-weight:700;margin-bottom:8px}
+    .modal-sub{color:var(--text-secondary);font-size:.95rem;margin-bottom:28px}
+    .confidence-ring-wrapper{position:relative;display:inline-flex;align-items:center;justify-content:center;margin:0 auto 24px;width:120px;height:120px}
+    .confidence-ring{transform:rotate(-90deg)}
+    .ring-label{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px}
+    .ring-label span{font-size:1.3rem;font-weight:700;color:var(--text-primary)}
+    .ring-label small{font-size:.7rem;color:var(--text-muted)}
+    .modal-details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:28px}
+    .detail-chip{padding:10px 14px;border-radius:var(--radius-sm);background:rgba(255,255,255,.04);border:1px solid var(--border-glass);font-size:.82rem;color:var(--text-secondary);text-align:left}
+    .detail-chip strong{display:block;color:var(--text-primary);font-size:.95rem}
+    .modal-actions{display:flex;gap:12px;justify-content:center}
+    .btn-primary,.btn-secondary{padding:11px 24px;border-radius:var(--radius-md);font-size:.9rem;font-weight:600;transition:var(--transition)}
+    .btn-primary{background:linear-gradient(135deg,var(--purple),#8B84FF);color:white;box-shadow:0 4px 16px rgba(108,99,255,.35)}
+    .btn-primary:hover{transform:translateY(-1px)}
+    .btn-secondary{background:var(--bg-glass);color:var(--text-secondary);border:1px solid var(--border-glass)}
+    .btn-secondary:hover{background:rgba(255,255,255,.08);color:var(--text-primary)}
+    .modal-approved .modal-title{color:var(--teal)}
+    .modal-approved #ring-progress{stroke:var(--teal)}
+    .modal-rejected .modal-title{color:var(--pink)}
+    .modal-rejected #ring-progress{stroke:var(--pink)}
+
+    /* ── Metrics ── */
+    .metrics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+    .metrics-loading{grid-column:1/-1;text-align:center;padding:60px;display:flex;flex-direction:column;align-items:center;gap:16px;color:var(--text-secondary)}
+    .model-card{border-radius:var(--radius-lg);padding:24px;border:1px solid var(--border-glass);background:var(--bg-glass);backdrop-filter:blur(12px);transition:var(--transition);position:relative;overflow:hidden}
+    .model-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+    .model-card:nth-child(1)::before{background:#6C63FF}
+    .model-card:nth-child(2)::before{background:#FF6584}
+    .model-card:nth-child(3)::before{background:#43D9AD}
+    .model-card:nth-child(4)::before{background:#FFB347}
+    .model-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-card)}
+    .model-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+    .model-name{font-family:var(--font-display);font-size:1rem;font-weight:700}
+    .model-badge{padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:600;background:rgba(67,217,173,.12);border:1px solid rgba(67,217,173,.3);color:var(--teal)}
+    .metric-rows{display:flex;flex-direction:column;gap:10px}
+    .metric-row{display:flex;align-items:center;justify-content:space-between}
+    .metric-label{font-size:.82rem;color:var(--text-secondary)}
+    .metric-bar-wrap{display:flex;align-items:center;gap:8px;flex:1;margin-left:12px}
+    .metric-bar{flex:1;height:5px;border-radius:3px;background:var(--border-glass);overflow:hidden}
+    .metric-bar-fill{height:100%;border-radius:3px;width:0%;transition:width 1s ease}
+    .metric-value{font-size:.85rem;font-weight:700;color:var(--text-primary);min-width:42px;text-align:right}
+
+    /* ── Plots ── */
+    .plots-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;justify-content:center}
+    .plot-tab{padding:9px 18px;border-radius:var(--radius-md);background:var(--bg-glass);border:1px solid var(--border-glass);color:var(--text-secondary);font-size:.88rem;font-weight:500;transition:var(--transition)}
+    .plot-tab:hover{color:var(--text-primary);background:rgba(255,255,255,.08)}
+    .plot-tab.active{background:rgba(108,99,255,.15);border-color:rgba(108,99,255,.4);color:var(--purple-light)}
+    .plot-viewer{border-radius:var(--radius-xl);padding:32px;min-height:400px;display:flex;align-items:center;justify-content:center}
+    .plot-placeholder{text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--text-muted)}
+    .plot-placeholder p{font-size:1rem}
+    .plot-placeholder code{padding:8px 16px;border-radius:var(--radius-sm);background:rgba(255,255,255,.04);border:1px solid var(--border-glass);font-size:.85rem;color:var(--text-secondary)}
+    .plot-img{max-width:100%;border-radius:var(--radius-md);animation:fadeIn .3s ease}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+    /* ── Footer ── */
+    .footer{position:relative;z-index:1;border-top:1px solid var(--border-glass);padding:40px}
+    .footer-content{max-width:1200px;margin:0 auto;text-align:center}
+    .footer-brand{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:1.1rem;font-weight:700;margin-bottom:10px;color:var(--text-primary)}
+    .footer-text{color:var(--text-muted);font-size:.88rem;margin-bottom:16px}
+    .footer-tech{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+    .tech-badge{padding:4px 12px;border-radius:999px;background:var(--bg-glass);border:1px solid var(--border-glass);font-size:.78rem;color:var(--text-muted)}
+
+    /* ── Responsive ── */
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr;padding:50px 24px 40px;gap:40px}
+      .hero-visual{display:none}
+      .navbar{padding:12px 20px}
+      .nav-links{display:none}
+      .section{padding:40px 20px}
+      .form-card{padding:24px}
+      .form-grid{grid-template-columns:1fr}
+      .modal-card{padding:32px 24px}
+      .server-notice{padding:0 20px}
+    }
+    @media(max-width:480px){
+      .hero-title{font-size:1.8rem}
+      .step-line{min-width:20px}
+    }
+  </style>
+</head>
+<body>
+
+<!-- BG Orbs -->
+<div class="bg-orbs" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <rect width="28" height="28" rx="8" fill="url(#brandGrad)"/>
+      <path d="M7 14h3l2-5 3 9 2-6 2 2h2" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <defs><linearGradient id="brandGrad" x1="0" y1="0" x2="28" y2="28"><stop offset="0%" stop-color="#6C63FF"/><stop offset="100%" stop-color="#43D9AD"/></linearGradient></defs>
+    </svg>
+    <span>CreditAI</span>
+  </div>
+  <div class="nav-links">
+    <a href="#predict-section" class="nav-link">Predict</a>
+    <a href="#metrics-section" class="nav-link">Analytics</a>
+    <a href="#plots-section" class="nav-link">Visualizations</a>
+  </div>
+  <div class="nav-badge">
+    <span class="badge-dot"></span>
+    Model: <strong id="nav-model-name">Loading…</strong>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-tag"><span class="tag-dot"></span>AI-Powered Credit Analysis</div>
+    <h1 class="hero-title">Smart Credit Card<br/><span class="gradient-text">Approval Prediction</span></h1>
+    <p class="hero-subtitle">Four machine learning models — Logistic Regression, Decision Tree, Random Forest &amp; XGBoost — evaluate your financial profile for an instant approval decision.</p>
+    <div class="hero-stats">
+      <div class="stat-pill"><strong>4</strong> ML Models</div>
+      <div class="stat-pill"><strong>15</strong> Features</div>
+      <div class="stat-pill"><strong>690+</strong> Training Records</div>
+    </div>
+    <a href="#predict-section" class="cta-btn">
+      Check Eligibility
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+  <div class="hero-visual" aria-hidden="true">
+    <div class="credit-card-mock">
+      <div class="card-chip"></div>
+      <div class="card-wave"></div>
+      <div class="card-number">•••• •••• •••• 4821</div>
+      <div class="card-info"><span>Cardholder Name</span><span>12/29</span></div>
+      <div class="card-label">CREDIT CARD</div>
+    </div>
+    <div class="floating-badge badge-approved">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l4 4 6-7" stroke="#43D9AD" stroke-width="2" stroke-linecap="round"/></svg>
+      Approved
+    </div>
+    <div class="floating-badge badge-ai">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="3" fill="#6C63FF" opacity="0.6"/><circle cx="6" cy="6" r="1.5" fill="#6C63FF"/></svg>
+      AI Score: 94%
+    </div>
+  </div>
+</section>
+
+<!-- Server Notice -->
+<div class="server-notice">
+  <div class="notice-banner" id="server-banner">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" stroke="#FFB347" stroke-width="1.5"/><path d="M10 6v5M10 13.5v.5" stroke="#FFB347" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <p id="server-status-text">
+      <strong>Checking Flask server…</strong> — For live predictions, run: <code>python app/app.py</code> then reload this page.
+    </p>
+  </div>
+</div>
+
+<!-- Prediction Form -->
+<section id="predict-section" class="section">
+  <div class="section-header">
+    <h2>Application Form</h2>
+    <p>Enter the applicant's financial profile for an instant ML prediction</p>
+  </div>
+  <div class="step-indicator">
+    <div class="step-item active" id="step-ind-1"><div class="step-circle">1</div><span>Personal Info</span></div>
+    <div class="step-line"></div>
+    <div class="step-item" id="step-ind-2"><div class="step-circle">2</div><span>Financial Info</span></div>
+    <div class="step-line"></div>
+    <div class="step-item" id="step-ind-3"><div class="step-circle">3</div><span>Review &amp; Submit</span></div>
+  </div>
+  <div class="form-card glass">
+    <form id="credit-form" novalidate>
+
+      <!-- Step 1 -->
+      <div class="form-step active" id="step-1">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="Gender">Gender</label>
+            <select id="Gender" name="Gender" required>
+              <option value="">Select gender</option>
+              <option value="b">Male</option>
+              <option value="a">Female</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="Age">Age (years)</label>
+            <input type="number" id="Age" name="Age" min="18" max="100" placeholder="e.g. 35" required/>
+          </div>
+          <div class="form-group">
+            <label for="Married">Marital Status</label>
+            <select id="Married" name="Married" required>
+              <option value="">Select status</option>
+              <option value="u">Unmarried</option>
+              <option value="y">Married</option>
+              <option value="l">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="Citizen">Citizenship</label>
+            <select id="Citizen" name="Citizen" required>
+              <option value="">Select type</option>
+              <option value="g">Citizen (Birth)</option>
+              <option value="s">Citizen (Temporary)</option>
+              <option value="p">Non-Citizen</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="DriversLicense">Driver's License</label>
+            <select id="DriversLicense" name="DriversLicense">
+              <option value="f">No</option>
+              <option value="t">Yes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="Ethnicity">Ethnicity Code</label>
+            <select id="Ethnicity" name="Ethnicity">
+              <option value="v">V</option><option value="h">H</option><option value="bb">BB</option>
+              <option value="j">J</option><option value="n">N</option><option value="z">Z</option>
+              <option value="dd">DD</option><option value="ff">FF</option><option value="o">O</option>
+            </select>
+          </div>
+        </div>
+        <div class="step-nav">
+          <div></div>
+          <button type="button" class="btn-next" onclick="nextStep(2)">
+            Next: Financial Info
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="form-step" id="step-2">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="Income">Annual Income ($)</label>
+            <input type="number" id="Income" name="Income" min="0" placeholder="e.g. 45000" required/>
+          </div>
+          <div class="form-group">
+            <label for="Debt">Total Debt ($)</label>
+            <input type="number" id="Debt" name="Debt" min="0" step="0.01" placeholder="e.g. 2500" required/>
+          </div>
+          <div class="form-group">
+            <label for="CreditScore">Credit Score</label>
+            <input type="number" id="CreditScore" name="CreditScore" min="0" max="850" placeholder="e.g. 680" required/>
+            <div class="credit-score-bar"><div class="score-fill" id="score-fill"></div></div>
+          </div>
+          <div class="form-group">
+            <label for="YearsEmployed">Years Employed</label>
+            <input type="number" id="YearsEmployed" name="YearsEmployed" min="0" step="0.1" placeholder="e.g. 5.5" required/>
+          </div>
+          <div class="form-group">
+            <label for="Employed">Currently Employed</label>
+            <select id="Employed" name="Employed" required>
+              <option value="">Select</option>
+              <option value="t">Yes</option>
+              <option value="f">No</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="BankCustomer">Existing Bank Customer</label>
+            <select id="BankCustomer" name="BankCustomer">
+              <option value="g">Yes (Standard)</option>
+              <option value="p">Yes (Priority)</option>
+              <option value="gg">No</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="PriorDefault">Prior Default History</label>
+            <select id="PriorDefault" name="PriorDefault" required>
+              <option value="">Select</option>
+              <option value="t">No Prior Default</option>
+              <option value="f">Has Prior Default</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="EducationLevel">Education Level</label>
+            <select id="EducationLevel" name="EducationLevel">
+              <option value="w">Post-Graduate</option><option value="q">Graduate</option>
+              <option value="m">Undergraduate</option><option value="r">High School</option>
+              <option value="cc">Other</option><option value="k">Vocational</option>
+              <option value="c">Below High School</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="ZipCode">Zip Code</label>
+            <input type="number" id="ZipCode" name="ZipCode" placeholder="e.g. 10001"/>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button type="button" class="btn-prev" onclick="prevStep(1)">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M12 7H2M6 11l-4-4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Back
+          </button>
+          <button type="button" class="btn-next" onclick="nextStep(3)">
+            Review Application
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="form-step" id="step-3">
+        <div class="review-grid" id="review-grid"></div>
+        <div class="step-nav">
+          <button type="button" class="btn-prev" onclick="prevStep(2)">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M12 7H2M6 11l-4-4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Back
+          </button>
+          <button type="submit" class="btn-submit" id="submit-btn">
+            <span class="btn-text">Run AI Prediction <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="display:inline;vertical-align:middle"><path d="M8 1.5a6.5 6.5 0 110 13 6.5 6.5 0 010-13z" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 8l2 2 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+            <span class="btn-loading hidden"><span class="spinner"></span> Analyzing…</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Result Modal -->
+<div id="result-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-card glass" id="modal-card">
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>
+    <div class="modal-icon" id="modal-icon"></div>
+    <h2 class="modal-title" id="modal-title"></h2>
+    <p class="modal-sub" id="modal-sub"></p>
+    <div class="confidence-ring-wrapper">
+      <svg class="confidence-ring" viewBox="0 0 120 120" width="120" height="120">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="#1e2a3a" stroke-width="10"/>
+        <circle cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="314" stroke-dashoffset="314" id="ring-progress" transform="rotate(-90 60 60)"/>
+      </svg>
+      <div class="ring-label"><span id="ring-value">0%</span><small>Confidence</small></div>
+    </div>
+    <div class="modal-details" id="modal-details"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Close</button>
+      <button class="btn-primary" onclick="resetForm()">New Application</button>
+    </div>
+  </div>
+</div>
+
+<!-- Metrics -->
+<section id="metrics-section" class="section">
+  <div class="section-header">
+    <h2>Model Performance Analytics</h2>
+    <p>Comparison of all four trained classification models</p>
+  </div>
+  <div class="metrics-grid" id="metrics-grid">
+    <div class="metrics-loading"><div class="spinner lg"></div><p>Loading model metrics…</p></div>
+  </div>
+</section>
+
+<!-- Plots -->
+<section id="plots-section" class="section">
+  <div class="section-header">
+    <h2>Visualizations</h2>
+    <p>Confusion matrices, ROC curves, and feature importance charts</p>
+  </div>
+  <div class="plots-tabs">
+    <button class="plot-tab active" data-plot="model_comparison.png">Model Comparison</button>
+    <button class="plot-tab" data-plot="roc_curves.png">ROC-AUC Curves</button>
+    <button class="plot-tab" data-plot="confusion_matrices.png">Confusion Matrices</button>
+    <button class="plot-tab" data-plot="feature_importance.png">Feature Importance</button>
+  </div>
+  <div class="plot-viewer glass">
+    <div class="plot-placeholder" id="plot-placeholder">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" opacity="0.3"><rect x="4" y="28" width="8" height="16" rx="2" fill="#6C63FF"/><rect x="16" y="18" width="8" height="26" rx="2" fill="#43D9AD"/><rect x="28" y="10" width="8" height="34" rx="2" fill="#FF6584"/><rect x="40" y="22" width="8" height="22" rx="2" fill="#FFB347"/></svg>
+      <p>Start Flask server to view visualizations</p>
+      <code>python app/app.py</code>
+    </div>
+    <img id="plot-img" class="plot-img hidden" alt="Model visualization"/>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-content">
+    <div class="footer-brand">
+      <svg width="20" height="20" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="8" fill="url(#footerGrad)"/><path d="M7 14h3l2-5 3 9 2-6 2 2h2" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="footerGrad" x1="0" y1="0" x2="28" y2="28"><stop offset="0%" stop-color="#6C63FF"/><stop offset="100%" stop-color="#43D9AD"/></linearGradient></defs></svg>
+      CreditAI
+    </div>
+    <p class="footer-text">Credit Card Approval Prediction System · Built with scikit-learn, XGBoost &amp; Flask</p>
+    <div class="footer-tech">
+      <span class="tech-badge">Python</span><span class="tech-badge">scikit-learn</span>
+      <span class="tech-badge">XGBoost</span><span class="tech-badge">Flask</span>
+      <span class="tech-badge">IBM Watson ML</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ── Config ─────────────────────────────────────────────
+  const API_BASE = "http://localhost:5000";
+
+  const MODEL_COLORS = {
+    "Logistic Regression":"#6C63FF","Decision Tree":"#FF6584",
+    "Random Forest":"#43D9AD","XGBoost":"#FFB347"
+  };
+  const FIELD_LABELS = {
+    Gender:"Gender",Age:"Age",Married:"Marital Status",Citizen:"Citizenship",
+    DriversLicense:"Driver's License",Ethnicity:"Ethnicity",Income:"Annual Income ($)",
+    Debt:"Total Debt ($)",CreditScore:"Credit Score",YearsEmployed:"Years Employed",
+    Employed:"Currently Employed",BankCustomer:"Bank Customer",
+    PriorDefault:"Prior Default",EducationLevel:"Education Level",ZipCode:"Zip Code"
+  };
+  let currentStep = 1;
+  let serverOnline = false;
+
+  // ── Init ────────────────────────────────────────────────
+  document.addEventListener("DOMContentLoaded", () => {
+    checkServer();
+    document.getElementById("credit-form").addEventListener("submit", handleSubmit);
+    initCreditScoreBar();
+    initPlotTabs();
+    document.getElementById("result-modal").addEventListener("click", e => {
+      if (e.target === e.currentTarget) closeModal();
+    });
+  });
+
+  // ── Server check ─────────────────────────────────────────
+  async function checkServer() {
+    try {
+      const r = await fetch(API_BASE + "/metrics", { signal: AbortSignal.timeout(3000) });
+      if (r.ok) {
+        serverOnline = true;
+        const banner = document.getElementById("server-banner");
+        banner.style.background = "rgba(67,217,173,0.08)";
+        banner.style.borderColor = "rgba(67,217,173,0.3)";
+        banner.querySelector("svg circle").setAttribute("stroke","#43D9AD");
+        banner.querySelectorAll("svg path").forEach(p=>p.setAttribute("stroke","#43D9AD"));
+        document.getElementById("server-status-text").innerHTML =
+          '<strong style="color:#43D9AD">Flask server is online</strong> — Live predictions are active.';
+        loadMetrics();
+        loadModelName();
+        loadPlots();
+      }
+    } catch {
+      document.getElementById("server-status-text").innerHTML =
+        '<strong>Flask server is offline.</strong> Open a terminal and run: <code>python app/app.py</code> &nbsp;then reload this page.';
+      document.getElementById("nav-model-name").textContent = "Offline";
+      document.getElementById("metrics-grid").innerHTML =
+        '<div class="metrics-loading"><p style="color:var(--text-muted)">Start Flask server to load metrics.</p></div>';
+    }
+  }
+
+  // ── Model name ──────────────────────────────────────────
+  async function loadModelName() {
+    try {
+      const r = await fetch(API_BASE + "/metrics");
+      const data = await r.json();
+      if (!data.error) {
+        const best = Object.keys(data).reduce((a,b)=>data[a].roc_auc>data[b].roc_auc?a:b);
+        document.getElementById("nav-model-name").textContent = best;
+      }
+    } catch {}
+  }
+
+  // ── Multi-step form ─────────────────────────────────────
+  function nextStep(step) {
+    if (step===2 && !validateStep(1)) return;
+    if (step===3 && !validateStep(2)) return;
+    if (step===3) buildReview();
+    showStep(step);
+  }
+  function prevStep(step) { showStep(step); }
+  function showStep(step) {
+    document.querySelectorAll(".form-step").forEach(el=>el.classList.remove("active"));
+    document.getElementById("step-"+step).classList.add("active");
+    for (let i=1;i<=3;i++) {
+      const ind = document.getElementById("step-ind-"+i);
+      ind.classList.remove("active","done");
+      if (i<step) ind.classList.add("done");
+      if (i===step) ind.classList.add("active");
+      if (i<step) ind.querySelector(".step-circle").innerHTML='<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l4 4 6-7" stroke="#43D9AD" stroke-width="2" stroke-linecap="round"/></svg>';
+      else ind.querySelector(".step-circle").textContent=i;
+    }
+    currentStep=step;
+    document.getElementById("predict-section").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function validateStep(step) {
+    const stepEl = document.getElementById("step-"+step);
+    let valid = true;
+    stepEl.querySelectorAll("[required]").forEach(input=>{
+      input.style.borderColor="";input.style.boxShadow="";
+      if (!input.value.trim()) {
+        input.style.borderColor="#FF6584";input.style.boxShadow="0 0 0 3px rgba(255,101,132,.15)";
+        valid=false;
+        input.addEventListener("input",()=>{input.style.borderColor="";input.style.boxShadow="";},{once:true});
+      }
+    });
+    if (!valid) stepEl.animate([{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(-4px)"},{transform:"translateX(0)"}],{duration:250,easing:"ease"});
+    return valid;
+  }
+  function buildReview() {
+    const grid=document.getElementById("review-grid");
+    grid.innerHTML="";
+    const data=new FormData(document.getElementById("credit-form"));
+    Object.entries(FIELD_LABELS).forEach(([field,label])=>{
+      const val=data.get(field)||"—";
+      grid.innerHTML+=`<div class="review-item"><div class="r-label">${label}</div><div class="r-value">${val}</div></div>`;
+    });
+  }
+  function initCreditScoreBar() {
+    const input=document.getElementById("CreditScore"),fill=document.getElementById("score-fill");
+    if(!input||!fill) return;
+    input.addEventListener("input",()=>{ fill.style.width=Math.min(100,Math.max(0,(input.value/850)*100))+"%"; });
+  }
+
+  // ── Submit ──────────────────────────────────────────────
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (!serverOnline) {
+      showError("Flask server is not running.\n\nOpen a terminal and run:\n  python app/app.py\n\nThen reload this page.");
+      return;
+    }
+    const submitBtn=document.getElementById("submit-btn");
+    submitBtn.querySelector(".btn-text").classList.add("hidden");
+    submitBtn.querySelector(".btn-loading").classList.remove("hidden");
+    submitBtn.disabled=true;
+    try {
+      const rawData=new FormData(document.getElementById("credit-form")),payload={};
+      rawData.forEach((val,key)=>{ payload[key]=isNaN(val)||val===""?val:Number(val); });
+      const res=await fetch(API_BASE+"/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const result=await res.json();
+      if(result.error) throw new Error(result.error);
+      showResult(result);
+    } catch(err) { showError(err.message); }
+    finally {
+      submitBtn.querySelector(".btn-text").classList.remove("hidden");
+      submitBtn.querySelector(".btn-loading").classList.add("hidden");
+      submitBtn.disabled=false;
+    }
+  }
+
+  // ── Result modal ─────────────────────────────────────────
+  function showResult(result) {
+    const modal=document.getElementById("result-modal"),card=document.getElementById("modal-card");
+    card.classList.remove("modal-approved","modal-rejected");
+    document.getElementById("modal-icon").textContent=result.approved?"✅":"❌";
+    document.getElementById("modal-title").textContent=result.approved?"Application Approved!":"Application Rejected";
+    document.getElementById("modal-sub").textContent=result.approved
+      ?"The applicant meets the credit criteria based on the AI model's evaluation."
+      :"The applicant does not meet the credit criteria based on the AI model's evaluation.";
+    card.classList.add(result.approved?"modal-approved":"modal-rejected");
+    animateRing(result.confidence||0,result.approved);
+    document.getElementById("modal-details").innerHTML=`
+      <div class="detail-chip"><strong>${result.confidence}%</strong>Confidence</div>
+      <div class="detail-chip"><strong>${result.model_used}</strong>Model Used</div>
+      <div class="detail-chip"><strong>${result.approved?"Approved":"Rejected"}</strong>Decision</div>
+      <div class="detail-chip"><strong>${new Date().toLocaleDateString()}</strong>Date</div>`;
+    modal.classList.remove("hidden");
+    document.body.style.overflow="hidden";
+  }
+  function animateRing(confidence,approved) {
+    const ring=document.getElementById("ring-progress"),label=document.getElementById("ring-value");
+    ring.style.stroke=approved?"#43D9AD":"#FF6584";
+    const circumf=314,target=circumf*(1-confidence/100);
+    let count=0; label.textContent="0%";
+    const timer=setInterval(()=>{
+      count++;const p=count/60,e=1-Math.pow(1-p,3);
+      ring.style.strokeDashoffset=circumf-(circumf-target)*e;
+      label.textContent=Math.round(confidence*e)+"%";
+      if(count>=60){clearInterval(timer);ring.style.strokeDashoffset=target;label.textContent=confidence+"%";}
+    },1000/60);
+  }
+  function showError(msg) {
+    const card=document.getElementById("modal-card");
+    card.classList.remove("modal-approved","modal-rejected");
+    document.getElementById("modal-icon").textContent="⚠️";
+    document.getElementById("modal-title").style.color="#FFB347";
+    document.getElementById("modal-title").textContent="Server Offline";
+    document.getElementById("modal-sub").textContent="Start the Flask server to run predictions: python app/app.py";
+    document.getElementById("ring-progress").style.stroke="#FFB347";
+    document.getElementById("ring-progress").style.strokeDashoffset="314";
+    document.getElementById("ring-value").textContent="—";
+    document.getElementById("modal-details").innerHTML="";
+    document.getElementById("result-modal").classList.remove("hidden");
+    document.body.style.overflow="hidden";
+  }
+  function closeModal() { document.getElementById("result-modal").classList.add("hidden"); document.body.style.overflow=""; }
+  function resetForm() { closeModal(); document.getElementById("credit-form").reset(); document.getElementById("score-fill").style.width="0%"; showStep(1); }
+
+  // ── Metrics ──────────────────────────────────────────────
+  async function loadMetrics() {
+    const grid=document.getElementById("metrics-grid");
+    try {
+      const res=await fetch(API_BASE+"/metrics"),data=await res.json();
+      if(data.error) throw new Error(data.error);
+      grid.innerHTML="";
+      const sorted=Object.entries(data).sort((a,b)=>b[1].roc_auc-a[1].roc_auc),best=sorted[0][0];
+      sorted.forEach(([name,m])=>{
+        const color=MODEL_COLORS[name]||"#6C63FF";
+        grid.innerHTML+=`<div class="model-card">
+          <div class="model-card-header"><div class="model-name" style="color:${color}">${name}</div>${name===best?'<div class="model-badge">🏆 Best</div>':""}</div>
+          <div class="metric-rows">${["accuracy","precision","recall","f1","roc_auc"].map(metric=>`
+            <div class="metric-row">
+              <span class="metric-label">${metric.charAt(0).toUpperCase()+metric.slice(1).replace("_"," ")}</span>
+              <div class="metric-bar-wrap"><div class="metric-bar"><div class="metric-bar-fill" style="background:${color};opacity:.8" data-target="${m[metric]*100}"></div></div>
+              <span class="metric-value">${(m[metric]*100).toFixed(1)}%</span></div>
+            </div>`).join("")}
+          </div>
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06)">
+            <span style="font-size:.75rem;color:var(--text-muted)">CV ROC-AUC: ${(m.cv_roc_auc_mean*100).toFixed(1)}% ± ${(m.cv_roc_auc_std*100).toFixed(1)}%</span>
+          </div></div>`;
+      });
+      requestAnimationFrame(()=>{ setTimeout(()=>{ document.querySelectorAll(".metric-bar-fill").forEach(b=>b.style.width=b.dataset.target+"%"); },200); });
+    } catch { grid.innerHTML='<div class="metrics-loading"><p style="color:var(--text-muted)">Start Flask server to load metrics.</p></div>'; }
+  }
+
+  // ── Plots ─────────────────────────────────────────────────
+  function initPlotTabs() {
+    document.querySelectorAll(".plot-tab").forEach(tab=>{
+      tab.addEventListener("click",()=>{
+        document.querySelectorAll(".plot-tab").forEach(t=>t.classList.remove("active"));
+        tab.classList.add("active");
+        loadPlot(tab.dataset.plot);
+      });
+    });
+  }
+  async function loadPlots() {
+    try {
+      const r=await fetch(API_BASE+"/plots"),files=await r.json();
+      if(files.length>0) loadPlot(files.includes("model_comparison.png")?"model_comparison.png":files[0]);
+    } catch {}
+  }
+  function loadPlot(filename) {
+    const ph=document.getElementById("plot-placeholder"),img=document.getElementById("plot-img");
+    img.src=API_BASE+"/static/plots/"+filename+"?t="+Date.now();
+    img.onload=()=>{ ph.classList.add("hidden"); img.classList.remove("hidden"); };
+    img.onerror=()=>{ img.classList.add("hidden"); ph.classList.remove("hidden"); };
+  }
+</script>
+</body>
+</html>

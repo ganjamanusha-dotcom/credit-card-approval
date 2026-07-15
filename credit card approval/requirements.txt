@@ -1,0 +1,21 @@
+# Core ML libraries
+numpy==1.26.4
+pandas==2.2.2
+scikit-learn==1.5.0
+xgboost==2.0.3
+joblib==1.4.2
+
+# Visualization
+matplotlib==3.9.0
+seaborn==0.13.2
+
+# Flask web application
+flask==3.0.3
+flask-cors==4.0.1
+
+# IBM Watson Machine Learning (cloud deployment)
+ibm-watson-machine-learning==1.0.360
+
+# Utilities
+requests==2.32.3
+python-dotenv==1.0.1
